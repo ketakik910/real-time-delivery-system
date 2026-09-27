@@ -46,7 +46,97 @@ const getCustomerOrders = asyncHandler(async (req, res) => {
   });
 });
 
+const getCustomerOrderById = asyncHandler(async (req, res) => {
+  const order = await orderService.getCustomerOrderById({
+    orderId: req.params.id,
+    customerId: req.user.id,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Order retrieved successfully",
+    data: {
+      order,
+    },
+  });
+});
+
+const getAdminOrders = asyncHandler(async (req, res) => {
+  const { page, limit, status } = req.query;
+
+  const result = await orderService.getAdminOrders({
+    page,
+    limit,
+    status,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Orders retrieved successfully",
+    data: {
+      orders: result.orders,
+    },
+    meta: {
+      page: result.page,
+      limit: result.limit,
+      total: result.total,
+      totalPages: result.totalPages,
+    },
+  });
+});
+
+const assignDeliveryAgent = asyncHandler(async (req, res) => {
+  const order = await orderService.assignDeliveryAgent({
+    orderId: req.params.id,
+    deliveryAgentId: req.body.deliveryAgentId,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Delivery agent assigned successfully",
+    data: {
+      order,
+    },
+  });
+});
+
+const updateOrderStatus = asyncHandler(async (req, res) => {
+  const order = await orderService.updateOrderStatus({
+    orderId: req.params.id,
+    deliveryAgentId: req.user.id,
+    status: req.body.status,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Order status updated successfully",
+    data: {
+      order,
+    },
+  });
+});
+
+const getOrderStatusHistory = asyncHandler(async (req, res) => {
+  const statusHistory = await orderService.getOrderStatusHistory({
+    orderId: req.params.id,
+    customerId: req.user.id,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Order status history retrieved successfully",
+    data: {
+      statusHistory,
+    },
+  });
+});
+
 module.exports = {
   createOrder,
   getCustomerOrders,
+  getCustomerOrderById,
+  getAdminOrders,
+  assignDeliveryAgent,
+  updateOrderStatus,
+  getOrderStatusHistory,
 };

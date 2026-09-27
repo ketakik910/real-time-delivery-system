@@ -3,6 +3,11 @@ const express = require("express");
 const {
     createOrder,
     getCustomerOrders,
+    getCustomerOrderById,
+    getAdminOrders,
+    assignDeliveryAgent,
+    updateOrderStatus,
+    getOrderStatusHistory,
  } = require("../controllers/orderController");
 
 const authenticate = require("../middleware/authMiddleware");
@@ -11,7 +16,10 @@ const validate = require("../middleware/validateMiddleware");
 
 const {
     createOrderSchema,
-    getCustomerOrdersSchema
+    getCustomerOrdersSchema,
+    getAdminOrdersSchema,
+    assignDeliveryAgentSchema,
+    updateOrderStatusSchema,
 } = require("../validators/orderValidator");
 
 const router = express.Router();
@@ -30,6 +38,44 @@ router.post(
   authorize("customer"),
   validate(createOrderSchema),
   createOrder
+);
+
+router.get(
+  "/admin",
+  authenticate,
+  authorize("admin"),
+  validate(getAdminOrdersSchema, "query"),
+  getAdminOrders
+);
+
+router.patch(
+  "/:id/agent",
+  authenticate,
+  authorize("admin"),
+  validate(assignDeliveryAgentSchema),
+  assignDeliveryAgent
+);
+
+router.patch(
+  "/:id/status",
+  authenticate,
+  authorize("delivery_agent"),
+  validate(updateOrderStatusSchema),
+  updateOrderStatus
+);
+
+router.get(
+  "/:id/status-history",
+  authenticate,
+  authorize("customer"),
+  getOrderStatusHistory
+);
+
+router.get(
+  "/:id",
+  authenticate,
+  authorize("customer"),
+  getCustomerOrderById
 );
 
 module.exports = router;
