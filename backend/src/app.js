@@ -7,6 +7,7 @@ const { sendSuccess } = require("./utils/apiResponse");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const Location = require("./models/Location");
 
 const app = express();
 
@@ -17,6 +18,15 @@ app.get("/api/health", (req, res) => {
   return sendSuccess({
     res,
     message: "Delivery API is running",
+  });
+});
+
+app.get("/api/location", async (req, res) => {
+  const all = await Location.find({});
+  return sendSuccess({
+    res,
+    message: "Delivery API is running",
+    data : all,
   });
 });
 

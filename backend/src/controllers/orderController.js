@@ -131,6 +131,32 @@ const getOrderStatusHistory = asyncHandler(async (req, res) => {
   });
 });
 
+const getOrderLocationHistory = asyncHandler(async (req, res) => {
+  const locations = await orderService.getOrderLocationHistory({
+    orderId: req.params.id,
+    customerId: req.user.id,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Location history retrieved successfully",
+    data: { locations },
+  });
+});
+
+const getLatestOrderLocation = asyncHandler(async (req, res) => {
+  const location = await orderService.getLatestOrderLocation({
+    orderId: req.params.id,
+    customerId: req.user.id,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Latest location retrieved successfully",
+    data: { location },
+  });
+});
+
 module.exports = {
   createOrder,
   getCustomerOrders,
@@ -139,4 +165,6 @@ module.exports = {
   assignDeliveryAgent,
   updateOrderStatus,
   getOrderStatusHistory,
+  getOrderLocationHistory,
+  getLatestOrderLocation,
 };

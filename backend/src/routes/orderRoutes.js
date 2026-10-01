@@ -8,6 +8,8 @@ const {
     assignDeliveryAgent,
     updateOrderStatus,
     getOrderStatusHistory,
+    getOrderLocationHistory,
+    getLatestOrderLocation,
  } = require("../controllers/orderController");
 
 const authenticate = require("../middleware/authMiddleware");
@@ -69,6 +71,20 @@ router.get(
   authenticate,
   authorize("customer"),
   getOrderStatusHistory
+);
+
+router.get(
+  "/:id/location-history",
+  authenticate,
+  authorize("customer"),
+  getOrderLocationHistory
+);
+
+router.get(
+  "/:id/latest-location",
+  authenticate,
+  authorize("customer"),
+  getLatestOrderLocation
 );
 
 router.get(

@@ -4,7 +4,7 @@ const Order = require("../models/Order");
 const StatusLog = require("../models/StatusLog");
 const AppError = require("../utils/appError");
 const User = require("../models/User");
-
+const Location = require("../models/Location");
 
 //generate Order Number
 const generateOrderNumber = () => {
@@ -265,6 +265,51 @@ const getOrderStatusHistory = async ({
   return statusHistory;
 };
 
+//get order location history for a specific order by customer
+const getOrderLocationHistory = async ({ orderId, customerId }) => {
+  const order = await Order.findOne({
+    _id: orderId,
+    customer: customerId,
+  });
+
+  if (!order) {
+    throw new AppError(
+      "Order not found",
+      404,
+      "ORDER_NOT_FOUND"
+    );
+  }
+
+  const locations = await Location.find({
+    order: orderId,
+  })
+    .select("latitude longitude timestamp")
+    .sort({ timestamp: 1 });
+
+  return locations;
+};
+
+
+const getLatestOrderLocation = async ({ orderId, customerId }) => {
+  const order = await Order.findOne({
+    _id: orderId,
+    customer: customerId,
+  });
+
+  if (!order) {
+    throw new AppError("Order not found", 404, "ORDER_NOT_FOUND");
+  }
+
+  const location = await Location.findOne({
+    order: orderId,
+  })
+    .select("latitude longitude timestamp")
+    .sort({ timestamp: -1 });//newest location first.
+
+  return location;
+};
+
+
 module.exports = {
   createOrder,
   getCustomerOrders,
@@ -273,4 +318,6 @@ module.exports = {
   assignDeliveryAgent,
   updateOrderStatus,
   getOrderStatusHistory,
+  getOrderLocationHistory,
+  getLatestOrderLocation,
 };
