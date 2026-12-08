@@ -1,0 +1,60 @@
+/* The single most important rule — Leaflet dies without an explicit height */
+.admin-live-map {
+  width: 100%;
+  height: 480px;
+  min-height: 480px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #1f2a44;
+  position: relative;
+  z-index: 0;
+  background: #e8eef3;
+}
+
+/* Pins — dark outline so they read on the light Voyager tiles */
+.custom-pin { background: transparent; border: none; }
+.pin {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  font-weight: 800; font-size: 0.85rem;
+  box-shadow: 0 3px 10px rgba(15,23,42,0.35);
+}
+.pin-agent {
+  background: #a855f7; color: #fff; font-size: 1rem;
+  border: 2px solid #0b0f1a;
+}
+.pin-pickup {
+  background: #2563eb; color: #fff;
+  border: 2px solid #0b0f1a;
+}
+.pin-drop {
+  background: #22c55e; color: #052e16;
+  border: 2px solid #0b0f1a;
+}
+
+/* Cluster bubbles */
+.custom-cluster { background: transparent; border: none; }
+.cluster-inner {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 0.85rem;
+  box-shadow: 0 4px 14px rgba(15,23,42,0.35);
+  border: 2px solid #ffffff;
+}
+.custom-cluster-small  .cluster-inner { background: #2563eb; }
+.custom-cluster-medium .cluster-inner { background: #a855f7; }
+.custom-cluster-large  .cluster-inner { background: #ef4444; }
+
+/* Popup */
+.leaflet-popup-content-wrapper {
+  background: #ffffff;
+  color: #0b0f1a;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15,23,42,0.25);
+}
+.leaflet-popup-tip { background: #ffffff; }
+.map-popup { font-family: system-ui, sans-serif; font-size: 0.82rem; }
+.map-popup strong { display: block; margin-bottom: 4px; color: #0b0f1a; }
+.map-popup p { margin: 0; color: #475569; }

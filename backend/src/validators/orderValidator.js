@@ -37,10 +37,19 @@ const updateOrderStatusSchema = Joi.object({
     .required(),
 });
 
+const getAgentOrdersSchema = Joi.object({
+  page: Joi.number().integer().min(1).default(1),
+  limit: Joi.number().integer().min(1).max(100).default(10),
+  status: Joi.string()
+    .valid("placed", "picked_up", "in_transit", "delivered")
+    .optional(),
+});
+
 module.exports = {
   createOrderSchema,
   getCustomerOrdersSchema,
   getAdminOrdersSchema,
   assignDeliveryAgentSchema,
+  getAgentOrdersSchema,
   updateOrderStatusSchema,
 };

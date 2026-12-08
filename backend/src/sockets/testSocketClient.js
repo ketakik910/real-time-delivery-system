@@ -1,6 +1,6 @@
 const { io } = require("socket.io-client");
 
-const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YWI2ZDQ3MWU4OWU1MzllODFkMDgzNTAiLCJyb2xlIjoiZGVsaXZlcnlfYWdlbnQiLCJpYXQiOjE3OTA1MTU0NTUsImV4cCI6MTc5MDYwMTg1NSwiaXNzIjoiZGVsaXZlcnktdHJhY2tpbmctYXBpIn0.VUOkMzzojSji97KYJZ6ghoAuJwNdSI7JBWD7uNm8ric";
+const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YWI2ZDQ3MWU4OWU1MzllODFkMDgzNTAiLCJyb2xlIjoiZGVsaXZlcnlfYWdlbnQiLCJpYXQiOjE3OTEwMDExNjYsImV4cCI6MTc5MTA4NzU2NiwiaXNzIjoiZGVsaXZlcnktdHJhY2tpbmctYXBpIn0.bePjewns8MKRvEY4xymBMA3HfKUJWO6H7RTdSRN_pCA";
 
 const socket = io("http://localhost:5000", {
   auth: {

@@ -51,6 +51,27 @@ const handleJoinOrder = async (socket, data) => {
   }
 };
 
+const handleJoinAdminMonitoring = (socket) => {
+  if (socket.user.role !== "admin") {
+    socket.emit("order:error", {
+      message: "Only admins can access live monitoring",
+      code: "FORBIDDEN",
+    });
+    return;
+  }
+
+  socket.join("admin:monitoring");
+
+  socket.emit("admin:monitoring:joined", {
+    room: "admin:monitoring",
+  });
+
+  console.log(
+    `Admin ${socket.user.id} joined live monitoring`
+  );
+};
+
 module.exports = {
   handleJoinOrder,
+  handleJoinAdminMonitoring,
 };

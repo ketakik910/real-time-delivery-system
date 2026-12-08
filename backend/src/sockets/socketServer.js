@@ -2,7 +2,7 @@ const { Server } = require("socket.io");
 const { CLIENT_URL } = require("../config/env");
 const socketAuth = require("./socketAuth");
 const { handleLocationUpdate } = require("./locationSocket");
-const { handleJoinOrder } = require("./orderRoomSocket");
+const { handleJoinOrder,handleJoinAdminMonitoring, } = require("./orderRoomSocket");
 
 const initializeSocket = (httpServer) => {
   const io = new Server(httpServer, {
@@ -25,6 +25,10 @@ const initializeSocket = (httpServer) => {
 
     socket.on("location:update", (data) => {
       handleLocationUpdate(io, socket, data);
+    });
+
+    socket.on("join:admin-monitoring", () => {
+      handleJoinAdminMonitoring(socket);
     });
 
     socket.on("disconnect", () => {

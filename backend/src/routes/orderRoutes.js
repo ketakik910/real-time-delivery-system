@@ -10,6 +10,9 @@ const {
     getOrderStatusHistory,
     getOrderLocationHistory,
     getLatestOrderLocation,
+    getAssignedOrders,
+    getAssignedOrderById,
+    getAdminOrderByIdController,
  } = require("../controllers/orderController");
 
 const authenticate = require("../middleware/authMiddleware");
@@ -22,6 +25,7 @@ const {
     getAdminOrdersSchema,
     assignDeliveryAgentSchema,
     updateOrderStatusSchema,
+    getAgentOrdersSchema,
 } = require("../validators/orderValidator");
 
 const router = express.Router();
@@ -85,6 +89,28 @@ router.get(
   authenticate,
   authorize("customer"),
   getLatestOrderLocation
+);
+
+router.get(
+  "/agent",
+  authenticate,
+  authorize("delivery_agent"),
+  validate(getAgentOrdersSchema, "query"),
+  getAssignedOrders
+);
+
+router.get(
+  "/agent/:id",
+  authenticate,
+  authorize("delivery_agent"),
+  getAssignedOrderById
+);
+
+router.get(
+  "/admin/:id",
+  authenticate,
+  authorize("admin"),
+  getAdminOrderByIdController
 );
 
 router.get(

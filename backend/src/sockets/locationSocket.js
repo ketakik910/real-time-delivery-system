@@ -70,13 +70,19 @@ const handleLocationUpdate = async (io, socket, data) => {
       timestamp: location.timestamp,
     });
 
-
-    io.to(`order:${orderId}`).emit("location:updated", {
+    const locationData = {
       orderId,
       latitude: location.latitude,
       longitude: location.longitude,
       timestamp: location.timestamp,
-    });
+    };
+
+    io.to(`order:${orderId}`).emit("location:updated", locationData);
+    io.to("admin:monitoring").emit(
+      "admin:location:updated",
+      locationData
+    );
+    
   } catch (error) {
     console.error("Location update error:", error);
 

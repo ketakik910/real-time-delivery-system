@@ -3,8 +3,9 @@ const { sendSuccess } = require("../utils/apiResponse");
 const orderService = require("../services/orderService");
 
 const createOrder = asyncHandler(async (req, res) => {
+  console.log("Request Body:", req.body); // Log the request body for debugging
   const { pickupLocation, dropLocation } = req.body;
-
+  
   const order = await orderService.createOrder({
     customerId: req.user.id,
     pickupLocation,
@@ -85,6 +86,20 @@ const getAdminOrders = asyncHandler(async (req, res) => {
   });
 });
 
+const getAdminOrderByIdController = asyncHandler(
+  async (req, res) => {
+    const order = await orderService.getAdminOrderById({
+      orderId: req.params.id,
+    });
+
+    return sendSuccess({
+      res,
+      message: "Order retrieved successfully",
+      data: { order },
+    });
+  }
+);
+
 const assignDeliveryAgent = asyncHandler(async (req, res) => {
   const order = await orderService.assignDeliveryAgent({
     orderId: req.params.id,
@@ -157,14 +172,48 @@ const getLatestOrderLocation = asyncHandler(async (req, res) => {
   });
 });
 
+const getAssignedOrders = asyncHandler(async (req, res) => {
+  const { page, limit, status } = req.query;
+
+  const result = await orderService.getAgentOrders({
+    deliveryAgentId: req.user.id,
+    page,
+    limit,
+    status,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Assigned orders retrieved successfully",
+    data: result,
+  });
+});
+
+const getAssignedOrderById = asyncHandler(async (req, res) => {
+  const order = await orderService.getAgentOrderById({
+    orderId: req.params.id,
+    deliveryAgentId: req.user.id,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Assigned order retrieved successfully",
+    data: { order },
+  });
+});
+
+
 module.exports = {
   createOrder,
   getCustomerOrders,
   getCustomerOrderById,
   getAdminOrders,
+  getAdminOrderByIdController,
   assignDeliveryAgent,
   updateOrderStatus,
   getOrderStatusHistory,
   getOrderLocationHistory,
   getLatestOrderLocation,
+  getAssignedOrders,
+  getAssignedOrderById,
 };
