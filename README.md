@@ -195,6 +195,6 @@ This project was developed as a Full Stack Web Development internship project to
 
 ## Author
 
-**Your Name**
+**Ketaki Kadu**
 
 Full Stack Web Development Intern
