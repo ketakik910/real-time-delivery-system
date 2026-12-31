@@ -116,7 +116,7 @@ Make sure you have installed:
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/ketakik910/real-time-delivery-system.git
 cd real-time-delivery-system
 ```
 
@@ -193,8 +193,3 @@ The following features may be considered for future development:
 
 This project was developed as a Full Stack Web Development internship project to demonstrate practical implementation of frontend development, backend APIs, database management, authentication, role-based access control, and real-time communication.
 
-## Author
-
-**Ketaki Kadu**
-
-Full Stack Web Development Intern
