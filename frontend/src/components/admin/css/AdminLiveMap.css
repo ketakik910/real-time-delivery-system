@@ -13,7 +13,7 @@
 
 /* Pins — dark outline so they read on the light Voyager tiles */
 .custom-pin { background: transparent; border: none; }
-.pin {
+.pin-l {
   width: 100%; height: 100%;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%;
@@ -24,11 +24,11 @@
   background: #a855f7; color: #fff; font-size: 1rem;
   border: 2px solid #0b0f1a;
 }
-.pin-pickup {
+.pin-pickup-l {
   background: #2563eb; color: #fff;
   border: 2px solid #0b0f1a;
 }
-.pin-drop {
+.pin-drop-l {
   background: #22c55e; color: #052e16;
   border: 2px solid #0b0f1a;
 }

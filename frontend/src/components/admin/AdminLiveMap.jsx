@@ -33,7 +33,7 @@ function normalizeLatLng(loc) {
 
 const createAgentIcon = () =>
   L.divIcon({
-    html: `<div class="pin pin-agent">🛵</div>`,
+    html: `<div class="pin-l pin-agent">🛵</div>`,
     className: "custom-pin",
     iconSize: [34, 34],
     iconAnchor: [17, 17],
@@ -41,7 +41,7 @@ const createAgentIcon = () =>
 
 const createPickupIcon = () =>
   L.divIcon({
-    html: `<div class="pin pin-pickup">A</div>`,
+    html: `<div class="pin-l pin-pickup-l">A</div>`,
     className: "custom-pin",
     iconSize: [26, 26],
     iconAnchor: [13, 13],
@@ -49,7 +49,7 @@ const createPickupIcon = () =>
 
 const createDropIcon = () =>
   L.divIcon({
-    html: `<div class="pin pin-drop">B</div>`,
+    html: `<div class="pin-l pin-drop-l">B</div>`,
     className: "custom-pin",
     iconSize: [26, 26],
     iconAnchor: [13, 13],

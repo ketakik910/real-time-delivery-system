@@ -25,33 +25,50 @@ function Login() {
   };
 
   const handleSubmit = async (event) => {
-    event.preventDefault();
+  event.preventDefault();
 
-    setMessage("");
-    setMessageType("");
-    setLoading(true);
+  setMessage("");
+  setMessageType("");
+  setLoading(true);
 
-    try {
-      const result = await login(formData);
+  try {
+    const result = await login(formData);
+    
+    const user = result.data.user;
+    
+    setMessage("Login successful! Redirecting...");
+    setMessageType("success");
 
-      console.log("Login response:", result);
+    const dashboardRoutes = {
+      customer: "/dashboard",
+      delivery_agent: "/agent/dashboard",
+      admin: "/admin/dashboard",
+    };
 
-      setMessage("Login successful! Redirecting...");
-      setMessageType("success");
+    const destination = dashboardRoutes[user.role];
 
-      // Small delay so the user sees the success message
-      setTimeout(() => navigate("/dashboard"), 800);
-    } catch (error) {
-      console.error("Login error:", error);
-
-      setMessage(
-        error.response?.data?.message || "Login failed. Please check your credentials."
-      );
-      setMessageType("error");
-    } finally {
-      setLoading(false);
+    if (!destination) {
+      throw new Error("Invalid user role");
     }
-  };
+
+    setTimeout(() => {
+      navigate(destination, { replace: true });
+    }, 800);
+
+  } catch (error) {
+    console.error("Login error:", error);
+
+    setMessage(
+      error.response?.data?.message ||
+      error.message ||
+      "Login failed. Please check your credentials."
+    );
+
+    setMessageType("error");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="login-page">
