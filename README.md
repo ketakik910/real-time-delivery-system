@@ -5,7 +5,7 @@ A full-stack web application designed to manage local delivery operations, allow
 ## Features
 
 ### Customer
-- User authentication and login.
+- User registration and login.
 - Create delivery orders with pickup and drop locations.
 - View previously created orders.
 - Track order status.
@@ -62,23 +62,27 @@ A full-stack web application designed to manage local delivery operations, allow
 real-time-delivery-system/
 │
 ├── backend/
-│   └── src/
-│       ├── config/
-│       ├── controllers/
-│       ├── middleware/
-│       ├── models/
-│       ├── routes/
-│       ├── services/
-│       ├── sockets/
-│       ├── utils/
-│       └── validators/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── sockets/
+│   │   ├── utils/
+│   │   └── validators/
+│   ├── .env
+│   └── package.json
 │
 ├── frontend/
-│   └── src/
-│       ├── components/
-│       ├── pages/
-│       ├── context/
-│       └── services/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── context/
+│   │   └── services/
+│   ├── .env
+│   └── package.json
 │
 └── README.md
 ```
@@ -113,37 +117,44 @@ Make sure you have installed:
 - MongoDB Atlas account or a MongoDB connection
 - Git
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/ketakik910/real-time-delivery-system.git
 cd real-time-delivery-system
 ```
 
-### 2. Install backend dependencies
+### 2. Install Backend Dependencies
 
 ```bash
 cd backend
 npm install
 ```
 
-Create a `.env` file in the backend directory and configure the environment variables required by the backend.
+### 3. Configure Backend Environment Variables
 
-Example configuration (use the exact variable names from your application):
+Create a `.env` file inside the `backend` directory:
 
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
+JWT_SECRET=your_secure_jwt_secret
+CLIENT_URL=http://localhost:5173
 ```
 
-### 3. Start the backend
+Replace the MongoDB connection string and JWT secret with your own values.
+
+### 4. Start the Backend
 
 ```bash
 npm run dev
 ```
 
-### 4. Install frontend dependencies
+The backend server runs at:
+
+`http://localhost:5000`
+
+### 5. Install Frontend Dependencies
 
 Open another terminal:
 
@@ -152,9 +163,19 @@ cd frontend
 npm install
 ```
 
-Create the frontend environment file if required and configure the backend API URL according to the variable name used in your frontend.
+### 6. Configure Frontend Environment Variables
 
-### 5. Start the frontend
+Create a `.env` file inside the `frontend` directory:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
+VITE_CARTO_KEY=
+```
+
+Add your Carto API key if required by your map configuration.
+
+### 7. Start the Frontend
 
 ```bash
 npm run dev
@@ -170,12 +191,21 @@ Open the local URL displayed by Vite in your browser.
 - Protected frontend routes.
 - Backend authorization checks for order operations.
 - Request validation using Joi.
+- Environment variables for sensitive configuration.
 
 ## Real-Time Communication
 
 Socket.IO is used to provide real-time communication between the backend and connected clients.
 
-Delivery-agent location updates are stored and broadcast to authorized users monitoring the corresponding order.
+The real-time tracking workflow includes:
+
+1. Delivery agent shares location updates.
+2. Backend receives the location information.
+3. Location data is stored in MongoDB.
+4. Socket.IO broadcasts authorized updates to connected users.
+5. Customers and administrators receive delivery tracking updates.
+
+Leaflet provides the interactive map interface for displaying delivery-agent locations.
 
 ## Future Enhancements
 
@@ -191,5 +221,12 @@ The following features may be considered for future development:
 
 ## Project Purpose
 
-This project was developed as a Full Stack Web Development internship project to demonstrate practical implementation of frontend development, backend APIs, database management, authentication, role-based access control, and real-time communication.
+This project was developed as a Full Stack Web Development internship project to demonstrate practical implementation of:
 
+- Frontend development using React.js.
+- Backend API development using Node.js and Express.js.
+- MongoDB database integration.
+- JWT authentication and role-based authorization.
+- Real-time communication using Socket.IO.
+- Interactive maps and location tracking.
+- Delivery and order management workflows.
