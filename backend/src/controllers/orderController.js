@@ -202,6 +202,17 @@ const getAssignedOrderById = asyncHandler(async (req, res) => {
   });
 });
 
+const getLatestAgentLocation = asyncHandler(async (req, res) => {
+  const location = await orderService.getLatestAgentLocation({
+    deliveryAgentId: req.user.id,
+  });
+
+  return sendSuccess({
+    res,
+    message: "Latest agent location retrieved successfully",
+    data: { location },
+  });
+});
 
 module.exports = {
   createOrder,
@@ -216,4 +227,5 @@ module.exports = {
   getLatestOrderLocation,
   getAssignedOrders,
   getAssignedOrderById,
+  getLatestAgentLocation,
 };

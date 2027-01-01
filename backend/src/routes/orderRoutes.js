@@ -13,6 +13,7 @@ const {
     getAssignedOrders,
     getAssignedOrderById,
     getAdminOrderByIdController,
+    getLatestAgentLocation,
  } = require("../controllers/orderController");
 
 const authenticate = require("../middleware/authMiddleware");
@@ -98,7 +99,12 @@ router.get(
   validate(getAgentOrdersSchema, "query"),
   getAssignedOrders
 );
-
+router.get(
+  "/agent/latest-location",
+  authenticate,
+  authorize("delivery_agent"),
+  getLatestAgentLocation
+);
 router.get(
   "/agent/:id",
   authenticate,

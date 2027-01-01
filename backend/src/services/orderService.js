@@ -1,3 +1,4 @@
+
 const crypto = require("crypto");
 
 const Order = require("../models/Order");
@@ -5,8 +6,9 @@ const StatusLog = require("../models/StatusLog");
 const AppError = require("../utils/appError");
 const User = require("../models/User");
 const Location = require("../models/Location");
+const notificationService = require("./notificationService");
 
-//generate Order Number
+// Generate Order Number
 const generateOrderNumber = () => {
   const timestamp = Date.now();
   const randomPart = crypto.randomBytes(3).toString("hex").toUpperCase();
@@ -14,8 +16,21 @@ const generateOrderNumber = () => {
   return `ORD-${timestamp}-${randomPart}`;
 };
 
-//Create Order : by user
-const createOrder = async ({ customerId, pickupLocation, dropLocation }) => {
+// Create notification without interrupting order operations.
+const safelyCreateNotification = async (notificationData) => {
+  try {
+    await notificationService.createNotification(notificationData);
+  } catch (error) {
+    console.error("Notification creation failed:", error.message);
+  }
+};
+
+// Create Order: by customer
+const createOrder = async ({
+  customerId,
+  pickupLocation,
+  dropLocation,
+}) => {
   const order = await Order.create({
     orderNumber: generateOrderNumber(),
     customer: customerId,
@@ -31,11 +46,24 @@ const createOrder = async ({ customerId, pickupLocation, dropLocation }) => {
     status: "placed",
   });
 
+  await safelyCreateNotification({
+    recipient: customerId,
+    title: "Order created",
+    message: `Your order ${order.orderNumber} has been created successfully.`,
+    type: "order_created",
+    relatedOrder: order._id,
+  });
+
   return order;
 };
 
-//get order for customer with pagination and optional status filter
-const getCustomerOrders = async ({ customerId, page, limit, status }) => {
+// Get customer orders with pagination and optional status filter
+const getCustomerOrders = async ({
+  customerId,
+  page,
+  limit,
+  status,
+}) => {
   const skip = (page - 1) * limit;
 
   const filter = {
@@ -47,7 +75,11 @@ const getCustomerOrders = async ({ customerId, page, limit, status }) => {
   }
 
   const [orders, total] = await Promise.all([
-    Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+
     Order.countDocuments(filter),
   ]);
 
@@ -60,7 +92,7 @@ const getCustomerOrders = async ({ customerId, page, limit, status }) => {
   };
 };
 
-//get order by id for customer
+// Get order by ID for customer
 const getCustomerOrderById = async ({ orderId, customerId }) => {
   const order = await Order.findOne({
     _id: orderId,
@@ -74,7 +106,7 @@ const getCustomerOrderById = async ({ orderId, customerId }) => {
   return order;
 };
 
-//get order for admin with pagination and optional status filter
+// Get admin orders with pagination and optional status filter
 const getAdminOrders = async ({ page, limit, status }) => {
   const skip = (page - 1) * limit;
 
@@ -91,6 +123,7 @@ const getAdminOrders = async ({ page, limit, status }) => {
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
+
     Order.countDocuments(filter),
   ]);
 
@@ -103,7 +136,7 @@ const getAdminOrders = async ({ page, limit, status }) => {
   };
 };
 
-//get order by id for admin
+// Get order by ID for admin
 const getAdminOrderById = async ({ orderId }) => {
   const order = await Order.findById(orderId)
     .populate("customer", "name email")
@@ -116,20 +149,22 @@ const getAdminOrderById = async ({ orderId }) => {
   return order;
 };
 
-//admin assigns an active delivery agent to an existing order.
-const assignDeliveryAgent = async ({ orderId, deliveryAgentId }) => {
+// Admin assigns an active delivery agent to an order
+const assignDeliveryAgent = async ({
+  orderId,
+  deliveryAgentId,
+}) => {
   const order = await Order.findById(orderId);
 
   if (!order) {
     throw new AppError("Order not found", 404, "ORDER_NOT_FOUND");
   }
 
-  //to prevent accidental agent assignement in different state
   if (order.status !== "placed") {
     throw new AppError(
       "Only placed orders can be assigned",
       400,
-      "INVALID_ORDER_STATUS",
+      "INVALID_ORDER_STATUS"
     );
   }
 
@@ -143,7 +178,7 @@ const assignDeliveryAgent = async ({ orderId, deliveryAgentId }) => {
     throw new AppError(
       "Active delivery agent not found",
       404,
-      "DELIVERY_AGENT_NOT_FOUND",
+      "DELIVERY_AGENT_NOT_FOUND"
     );
   }
 
@@ -162,10 +197,29 @@ const assignDeliveryAgent = async ({ orderId, deliveryAgentId }) => {
     },
   ]);
 
+  // Notify both customer and assigned delivery agent.
+  await Promise.all([
+    safelyCreateNotification({
+      recipient: agent._id,
+      title: "New delivery assigned",
+      message: `You have been assigned order ${order.orderNumber}.`,
+      type: "order_assigned",
+      relatedOrder: order._id,
+    }),
+
+    safelyCreateNotification({
+      recipient: order.customer._id,
+      title: "Delivery agent assigned",
+      message: `A delivery agent has been assigned to your order ${order.orderNumber}.`,
+      type: "order_assigned",
+      relatedOrder: order._id,
+    }),
+  ]);
+
   return order;
 };
 
-//Update Delivery Status
+// Allowed order status transitions
 const allowedStatusTransitions = {
   placed: ["picked_up"],
   picked_up: ["in_transit"],
@@ -173,8 +227,12 @@ const allowedStatusTransitions = {
   delivered: [],
 };
 
-//update order status by delivery agent placed-> picked_up -> in_transit -> delivered
-const updateOrderStatus = async ({ orderId, deliveryAgentId, status }) => {
+// Update delivery status by assigned delivery agent
+const updateOrderStatus = async ({
+  orderId,
+  deliveryAgentId,
+  status,
+}) => {
   const order = await Order.findById(orderId);
 
   if (!order) {
@@ -185,7 +243,7 @@ const updateOrderStatus = async ({ orderId, deliveryAgentId, status }) => {
     throw new AppError(
       "No delivery agent is assigned to this order",
       400,
-      "DELIVERY_AGENT_NOT_ASSIGNED",
+      "DELIVERY_AGENT_NOT_ASSIGNED"
     );
   }
 
@@ -193,7 +251,7 @@ const updateOrderStatus = async ({ orderId, deliveryAgentId, status }) => {
     throw new AppError(
       "You are not assigned to this order",
       403,
-      "ORDER_AGENT_MISMATCH",
+      "ORDER_AGENT_MISMATCH"
     );
   }
 
@@ -203,7 +261,7 @@ const updateOrderStatus = async ({ orderId, deliveryAgentId, status }) => {
     throw new AppError(
       `Invalid status transition from ${order.status} to ${status}`,
       400,
-      "INVALID_STATUS_TRANSITION",
+      "INVALID_STATUS_TRANSITION"
     );
   }
 
@@ -236,11 +294,30 @@ const updateOrderStatus = async ({ orderId, deliveryAgentId, status }) => {
     },
   ]);
 
+  const isDelivered = status === "delivered";
+
+  await safelyCreateNotification({
+    recipient: order.customer._id,
+    title: isDelivered
+      ? "Delivery completed"
+      : "Order status updated",
+    message: isDelivered
+      ? `Your order ${order.orderNumber} has been delivered successfully.`
+      : `Your order ${order.orderNumber} is now ${status.replace("_", " ")}.`,
+    type: isDelivered
+      ? "delivery_completed"
+      : "order_status",
+    relatedOrder: order._id,
+  });
+
   return order;
 };
 
-//get order status history for a specific order by customer
-const getOrderStatusHistory = async ({ orderId, customerId }) => {
+// Get order status history for customer
+const getOrderStatusHistory = async ({
+  orderId,
+  customerId,
+}) => {
   const order = await Order.findOne({
     _id: orderId,
     customer: customerId,
@@ -259,8 +336,11 @@ const getOrderStatusHistory = async ({ orderId, customerId }) => {
   return statusHistory;
 };
 
-//get order location history for a specific order by customer
-const getOrderLocationHistory = async ({ orderId, customerId }) => {
+// Get order location history for customer
+const getOrderLocationHistory = async ({
+  orderId,
+  customerId,
+}) => {
   const order = await Order.findOne({
     _id: orderId,
     customer: customerId,
@@ -279,8 +359,11 @@ const getOrderLocationHistory = async ({ orderId, customerId }) => {
   return locations;
 };
 
-//get latest order location for a specific order by customer
-const getLatestOrderLocation = async ({ orderId, customerId }) => {
+// Get latest order location for customer
+const getLatestOrderLocation = async ({
+  orderId,
+  customerId,
+}) => {
   const order = await Order.findOne({
     _id: orderId,
     customer: customerId,
@@ -294,12 +377,12 @@ const getLatestOrderLocation = async ({ orderId, customerId }) => {
     order: orderId,
   })
     .select("latitude longitude timestamp")
-    .sort({ timestamp: -1 }); //newest location first.
+    .sort({ timestamp: -1 });
 
   return location;
 };
 
-//get all orders aigned to agent
+// Get all orders assigned to delivery agent
 const getAgentOrders = async ({
   deliveryAgentId,
   page = 1,
@@ -337,8 +420,11 @@ const getAgentOrders = async ({
   };
 };
 
-//get order by id for agent
-const getAgentOrderById = async ({ orderId, deliveryAgentId }) => {
+// Get order by ID for delivery agent
+const getAgentOrderById = async ({
+  orderId,
+  deliveryAgentId,
+}) => {
   const order = await Order.findOne({
     _id: orderId,
     deliveryAgent: deliveryAgentId,
@@ -350,11 +436,36 @@ const getAgentOrderById = async ({ orderId, deliveryAgentId }) => {
     throw new AppError(
       "Order not found or not assigned to you",
       404,
-      "ORDER_NOT_FOUND",
+      "ORDER_NOT_FOUND"
     );
   }
 
   return order;
+};
+
+// Get latest location for delivery agent
+const getLatestAgentLocation = async ({ deliveryAgentId }) => {
+  const activeOrders = await Order.find({
+    deliveryAgent: deliveryAgentId,
+    status: {
+      $in: ["placed", "picked_up", "in_transit"],
+    },
+  }).select("_id");
+
+  if (activeOrders.length === 0) {
+    return null;
+  }
+
+  const orderIds = activeOrders.map((order) => order._id);
+
+  const location = await Location.findOne({
+    deliveryAgent: deliveryAgentId,
+    order: { $in: orderIds },
+  })
+    .select("order latitude longitude timestamp")
+    .sort({ timestamp: -1 });
+
+  return location;
 };
 
 module.exports = {
@@ -370,4 +481,5 @@ module.exports = {
   getLatestOrderLocation,
   getAgentOrders,
   getAgentOrderById,
+  getLatestAgentLocation,
 };

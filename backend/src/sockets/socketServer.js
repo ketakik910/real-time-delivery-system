@@ -1,8 +1,14 @@
+
 const { Server } = require("socket.io");
+
 const { CLIENT_URL } = require("../config/env");
 const socketAuth = require("./socketAuth");
 const { handleLocationUpdate } = require("./locationSocket");
-const { handleJoinOrder,handleJoinAdminMonitoring, } = require("./orderRoomSocket");
+const {
+  handleJoinOrder,
+  handleJoinAdminMonitoring,
+} = require("./orderRoomSocket");
+const { setIO } = require("./socketManager");
 
 const initializeSocket = (httpServer) => {
   const io = new Server(httpServer, {
@@ -12,12 +18,16 @@ const initializeSocket = (httpServer) => {
     },
   });
 
+  // Make the Socket.IO instance available to backend services.
+  setIO(io);
+
   io.use(socketAuth);
 
   io.on("connection", (socket) => {
-    console.log(
-      `Socket connected: ${socket.id} | User: ${socket.user.id} | Role: ${socket.user.role}`
-    );
+    console.log(`Socket connected: ${socket.user.id}`);
+
+    // Every authenticated user gets a private notification room.
+    socket.join(`user:${socket.user.id}`);
 
     socket.on("join:order", (data) => {
       handleJoinOrder(socket, data);
@@ -31,8 +41,8 @@ const initializeSocket = (httpServer) => {
       handleJoinAdminMonitoring(socket);
     });
 
-    socket.on("disconnect", () => {
-      console.log(`Socket disconnected: ${socket.id}`);
+    socket.on("disconnect", (reason) => {
+      console.log(`Socket disconnected: ${socket.user.id}`, reason);
     });
   });
 

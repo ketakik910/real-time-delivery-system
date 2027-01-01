@@ -8,6 +8,7 @@ import {
   MapPinned,
   X,
   PackageCheck,
+  Boxes,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 
@@ -21,6 +22,7 @@ const navigation = {
   ],
   admin: [
     { label: "Overview", path: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "Orders", path: "/admin/orders", icon: Boxes },
   ],
 };
 
@@ -32,13 +34,13 @@ const roleNames = {
 
 function Sidebar({ open, onClose }) {
   const { user } = useAuth();
+  // const location = useLocation();
 
   const role = user?.role || "customer";
   const links = navigation[role] || [];
 
   return (
     <>
-      {/* Mobile overlay */}
       {open && (
         <button
           type="button"
@@ -53,7 +55,6 @@ function Sidebar({ open, onClose }) {
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Brand */}
         <div className="flex h-[82px] items-center justify-between border-b border-white/[0.06] px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-glow">
@@ -80,7 +81,6 @@ function Sidebar({ open, onClose }) {
           </button>
         </div>
 
-        {/* Workspace */}
         <div className="px-5 pt-7">
           <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             Workspace
@@ -110,7 +110,6 @@ function Sidebar({ open, onClose }) {
           </div>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 px-5 pt-8">
           <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             Menu
@@ -124,7 +123,7 @@ function Sidebar({ open, onClose }) {
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  end
+                  end={item.path !== "/admin/orders"}
                   onClick={onClose}
                   className={({ isActive }) =>
                     `group flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-all ${
@@ -156,7 +155,6 @@ function Sidebar({ open, onClose }) {
           </div>
         </nav>
 
-        {/* Bottom card */}
         <div className="p-5">
           <div className="rounded-xl border border-brand-500/15 bg-gradient-to-br from-brand-500/10 to-transparent p-4">
             <div className="mb-2 flex items-center gap-2">

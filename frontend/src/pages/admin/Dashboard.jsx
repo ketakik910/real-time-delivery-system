@@ -1,414 +1,566 @@
-import { useEffect, useState } from "react";
+
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/useAuth";
+import {
+  Activity,
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  MapPin,
+  Package,
+  RefreshCw,
+  Truck,
+  Users,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
+
 import orderService from "../../services/orderService";
 import connectSocket from "../../services/socketService";
 import AdminLiveMap from "../../components/admin/AdminLiveMap";
-import "./css/AdminDashboard.css";
 
-// ---- Status config ----
 const STATUS_META = {
-  placed:     { label: "Placed",       color: "#f59e0b", icon: "📦" },
-  assigned:   { label: "Assigned",     color: "#3b82f6", icon: "👤" },
-  picked_up:  { label: "Picked Up",    color: "#8b5cf6", icon: "🛵" },
-  in_transit: { label: "In Transit",   color: "#6366f1", icon: "🚚" },
-  delivered:  { label: "Delivered",    color: "#22c55e", icon: "✅" },
-  cancelled:  { label: "Cancelled",    color: "#ef4444", icon: "❌" },
+  placed: {
+    label: "Placed",
+    color: "text-amber-300",
+    background: "bg-amber-400/10 border-amber-400/20",
+  },
+  picked_up: {
+    label: "Picked up",
+    color: "text-violet-300",
+    background: "bg-violet-400/10 border-violet-400/20",
+  },
+  in_transit: {
+    label: "In transit",
+    color: "text-indigo-300",
+    background: "bg-indigo-400/10 border-indigo-400/20",
+  },
+  delivered: {
+    label: "Delivered",
+    color: "text-emerald-300",
+    background: "bg-emerald-400/10 border-emerald-400/20",
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "text-red-300",
+    background: "bg-red-400/10 border-red-400/20",
+  },
 };
-const getStatus = (s) =>
-  STATUS_META[s] || { label: s, color: "#8b95b5", icon: "•" };
+
+const getStatus = (status) =>
+  STATUS_META[status] || {
+    label: status || "Unknown",
+    color: "text-slate-300",
+    background: "bg-slate-400/10 border-slate-400/20",
+  };
+
+function StatCard({ title, value, description, icon: Icon, accent }) {
+  return (
+    <div className="rounded-2xl border border-white/[0.07] bg-[#111827] p-5 shadow-panel transition duration-200 hover:-translate-y-1 hover:border-indigo-400/30">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm font-medium text-slate-400">{title}</p>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-white">
+            {value}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">{description}</p>
+        </div>
+
+        <div className={`rounded-xl border border-white/5 p-3 ${accent}`}>
+          <Icon size={21} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function AdminDashboard() {
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
-  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [liveLocations, setLiveLocations] = useState({});
   const [socketConnected, setSocketConnected] = useState(false);
 
-  // ---- Load orders (filter-aware) ----
+  // Initial data loading.
+  // State updates happen in promise callbacks, not synchronously in the effect.
   useEffect(() => {
-    const loadOrders = async () => {
-      try {
-        setLoading(true);
+    let cancelled = false;
+
+    orderService
+      .getAdminOrders({ page: 1, limit: 50 })
+      .then((result) => {
+        if (cancelled) return;
+
+        setOrders(result?.data?.orders || []);
         setError("");
+      })
+      .catch((err) => {
+        if (cancelled) return;
 
-        const params = { page: 1, limit: 50 };
-        if (status) params.status = status;
+        console.error("Failed to load admin orders:", err);
+        setError(
+          err.response?.data?.message || "Unable to load orders. Please try again."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-        const result = await orderService.getAdminOrders(params);
-        setOrders(result.data.orders);
-      } catch (error) {
-        console.error("Failed to load admin orders:", error);
-        setError(error.response?.data?.message || "Failed to load orders");
-      } finally {
-        setLoading(false);
-      }
+    return () => {
+      cancelled = true;
     };
+  }, []);
 
-    loadOrders();
-  }, [status]);
+  // Manual refresh.
+  const refreshOrders = useCallback(async () => {
+    setRefreshing(true);
+    setError("");
 
-  // ---- Live monitoring socket ----
+    try {
+      const result = await orderService.getAdminOrders({
+        page: 1,
+        limit: 50,
+      });
+
+      setOrders(result?.data?.orders || []);
+    } catch (err) {
+      console.error("Failed to refresh admin orders:", err);
+      setError(
+        err.response?.data?.message || "Unable to refresh orders. Please try again."
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  // Live delivery monitoring.
   useEffect(() => {
     let socket;
+
+    const handleConnect = () => {
+      setSocketConnected(true);
+      socket.emit("join:admin-monitoring");
+    };
+
+    const handleJoined = (data) => {
+      console.log("Joined admin monitoring:", data);
+    };
+
+    const handleLocationUpdate = (data) => {
+      if (!data?.orderId) return;
+
+      setLiveLocations((previous) => ({
+        ...previous,
+        [data.orderId]: data,
+      }));
+    };
+
+    const handleConnectError = (err) => {
+      console.error("Admin monitoring socket error:", err.message);
+      setSocketConnected(false);
+    };
+
+    const handleDisconnect = () => {
+      setSocketConnected(false);
+    };
 
     try {
       socket = connectSocket();
 
-      socket.on("connect", () => {
-        console.log("Admin monitoring socket connected:", socket.id);
-        setSocketConnected(true);
-        socket.emit("join:admin-monitoring");
-      });
+      if (socket) {
+        socket.on("connect", handleConnect);
+        socket.on("admin:monitoring:joined", handleJoined);
+        socket.on("admin:location:updated", handleLocationUpdate);
+        socket.on("connect_error", handleConnectError);
+        socket.on("disconnect", handleDisconnect);
 
-      socket.on("admin:monitoring:joined", (data) => {
-        console.log("Joined admin monitoring:", data);
-      });
-
-      socket.on("admin:location:updated", (data) => {
-        console.log("Admin live location:", data);
-
-        setLiveLocations((previous) => ({
-          ...previous,
-          [data.orderId]: data,
-        }));
-      });
-
-      socket.on("connect_error", (error) => {
-        console.error("Admin monitoring socket error:", error.message);
-        setSocketConnected(false);
-      });
-
-      socket.on("disconnect", () => setSocketConnected(false));
-    } catch (error) {
-      console.error("Failed to initialize admin monitoring:", error);
+        // The socket may already be connected when this page mounts.
+        if (socket.connected) {
+          handleConnect();
+        }
+      }
+    } catch (err) {
+      console.error("Failed to initialize admin monitoring:", err);
     }
 
     return () => {
       if (!socket) return;
 
-      socket.off("connect");
-      socket.off("admin:monitoring:joined");
-      socket.off("admin:location:updated");
-      socket.off("connect_error");
-      socket.off("disconnect");
+      socket.off("connect", handleConnect);
+      socket.off("admin:monitoring:joined", handleJoined);
+      socket.off("admin:location:updated", handleLocationUpdate);
+      socket.off("connect_error", handleConnectError);
+      socket.off("disconnect", handleDisconnect);
       socket.disconnect();
     };
   }, []);
 
-  // ---- Derived lists ----
-  const activeOrders = orders.filter(
-    (order) =>
-      order.status === "placed" ||
-      order.status === "picked_up" ||
-      order.status === "in_transit"
+  // Dashboard statistics.
+  const activeOrders = orders.filter((order) =>
+    ["placed", "picked_up", "in_transit"].includes(order.status)
   );
-  const deliveredOrders = orders.filter((order) => order.status === "delivered");
-  const unassignedOrders = orders.filter((order) => !order.deliveryAgent);
 
-  const handleLogout = () => {
-    logout();
-  };
+  const deliveredOrders = orders.filter(
+    (order) => order.status === "delivered"
+  );
 
-  // ---- Loading skeleton ----
+  const unassignedOrders = orders.filter(
+    (order) =>
+      !order.deliveryAgent &&
+      !["delivered", "cancelled"].includes(order.status)
+  );
+
+  const visibleActiveOrders = activeOrders.slice(0, 5);
+
   if (loading) {
-    return (
-      <div className="ad-page">
-        <div className="ad-container">
-          <div className="skeleton skeleton-header"></div>
-          <div className="stat-grid">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton skeleton-card"></div>
-            ))}
-          </div>
-          <div className="skeleton skeleton-map"></div>
-          <div className="skeleton skeleton-row"></div>
-        </div>
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#111827] px-6 py-5">
+        <RefreshCw size={19} />
+        <span className="text-sm font-medium text-slate-300">
+          Loading dashboard...
+        </span>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   return (
-    <div className="ad-page">
-      {/* ---------- NAVBAR ---------- */}
-      <nav className="ad-navbar fade-in-down">
-        <div className="nav-brand">
-          <span className="brand-icon bounce">🗺️</span>
-          <span className="brand-name">SwiftDrop · Admin</span>
+    <div className="space-y-7 pb-8 text-slate-200">
+      {/* Page heading */}
+      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-indigo-400">
+            <Activity size={14} />
+            Operations overview
+          </div>
+
+          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Command Center
+          </h1>
+
+          <p className="mt-2 text-sm text-slate-400">
+            Monitor deliveries, track agents, and manage your operations.
+          </p>
         </div>
 
-        <div className="nav-user">
-          <span className={`socket-pill ${socketConnected ? "on" : "off"}`}>
-            <span className="socket-dot"></span>
-            {socketConnected ? "Live" : "Reconnecting"}
-          </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+              socketConnected
+                ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+                : "border-amber-400/20 bg-amber-400/10 text-amber-300"
+            }`}
+          >
+            {socketConnected ? <Wifi size={15} /> : <WifiOff size={15} />}
+            {socketConnected ? "Live connection" : "Reconnecting"}
+            <span
+              className={`h-2 w-2 rounded-full ${
+                socketConnected ? "bg-emerald-400" : "bg-amber-400"
+              }`}
+            />
+          </div>
 
-          <div className="avatar">{user?.name?.[0]?.toUpperCase() || "A"}</div>
-          <span className="user-name">{user?.name}</span>
-          <button className="btn-logout" onClick={handleLogout}>
-            Logout
+          <button
+            type="button"
+            onClick={refreshOrders}
+            disabled={refreshing}
+            className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#111827] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-indigo-400/40 hover:bg-[#1E293B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw
+              size={15}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/admin/orders")}
+            className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-500"
+          >
+            Manage orders
+            <ArrowRight size={16} />
           </button>
         </div>
-      </nav>
+      </section>
 
-      <div className="ad-container">
-        {/* ---------- HEADER ---------- */}
-        <header className="ad-header fade-in-up">
+      {/* Error message */}
+      {error && (
+        <div className="flex flex-col gap-3 rounded-xl border border-red-400/20 bg-red-400/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 text-sm text-red-300">
+            <AlertCircle size={19} />
+            {error}
+          </div>
+
+          <button
+            type="button"
+            onClick={refreshOrders}
+            className="text-left text-sm font-semibold text-red-200 hover:text-white"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Statistics */}
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Total orders"
+          value={orders.length}
+          description="Orders in the latest results"
+          icon={Package}
+          accent="bg-indigo-500/10 text-indigo-300"
+        />
+
+        <StatCard
+          title="Active deliveries"
+          value={activeOrders.length}
+          description="Currently in progress"
+          icon={Truck}
+          accent="bg-blue-500/10 text-blue-300"
+        />
+
+        <StatCard
+          title="Delivered"
+          value={deliveredOrders.length}
+          description="Successfully completed"
+          icon={CheckCircle2}
+          accent="bg-emerald-500/10 text-emerald-300"
+        />
+
+        <StatCard
+          title="Unassigned"
+          value={unassignedOrders.length}
+          description="Waiting for an agent"
+          icon={Users}
+          accent="bg-amber-500/10 text-amber-300"
+        />
+      </section>
+
+      {/* Unassigned orders notice */}
+      {unassignedOrders.length > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate("/admin/orders")}
+          className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-gradient-to-r from-amber-400/[0.09] to-[#111827] p-4 text-left transition hover:border-amber-400/40 sm:p-5"
+        >
+          <div className="flex items-center gap-4">
+            <div className="rounded-xl bg-amber-400/10 p-3 text-amber-300">
+              <AlertCircle size={22} />
+            </div>
+
+            <div>
+              <p className="font-semibold text-white">
+                {unassignedOrders.length}{" "}
+                {unassignedOrders.length === 1 ? "order needs" : "orders need"}{" "}
+                an agent
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Review unassigned deliveries in order management.
+              </p>
+            </div>
+          </div>
+
+          <ArrowRight
+            size={19}
+            className="shrink-0 text-amber-300 transition group-hover:translate-x-1"
+          />
+        </button>
+      )}
+
+      {/* Live monitoring map */}
+      <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111827] shadow-panel">
+        <div className="flex flex-col gap-3 border-b border-white/[0.06] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <h1>Command Center</h1>
-            <p className="ad-subtitle">
-              Live overview of {orders.length} orders across the network.
+            <div className="flex items-center gap-2">
+              <div className="rounded-lg bg-indigo-500/10 p-2 text-indigo-300">
+                <MapPin size={18} />
+              </div>
+
+              <h2 className="text-lg font-semibold text-white">
+                Live delivery monitoring
+              </h2>
+            </div>
+
+            <p className="mt-2 text-xs text-slate-500">
+              Track active orders and available agent GPS updates.
             </p>
           </div>
 
-          {/* Filter */}
-          <div className="filter-wrap">
-            <label htmlFor="status-filter">Filter</label>
-            <select
-              id="status-filter"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-              className="status-select"
-            >
-              <option value="">All Orders</option>
-              <option value="placed">Placed</option>
-              <option value="picked_up">Picked Up</option>
-              <option value="in_transit">In Transit</option>
-              <option value="delivered">Delivered</option>
-            </select>
-          </div>
-        </header>
+          <div className="flex items-center gap-4 text-xs text-slate-400">
+            <span>
+              <strong className="text-white">{activeOrders.length}</strong>{" "}
+              active
+            </span>
 
-        {/* ---------- ERROR ---------- */}
-        {error && (
-          <div className="error-box fade-in-up">
-            <span>⚠️</span>
-            <span>{error}</span>
-          </div>
-        )}
+            <span className="h-1 w-1 rounded-full bg-slate-600" />
 
-        {/* ---------- NEEDS ATTENTION ---------- */}
-        {unassignedOrders.length > 0 && (
-          <section className="attention-banner fade-in-up">
-            <div className="attention-icon">🚨</div>
-            <div className="attention-content">
-              <strong>
-                {unassignedOrders.length}{" "}
-                {unassignedOrders.length === 1 ? "order needs" : "orders need"} an
-                agent
-              </strong>
-              <p>Auto-assignment pending. Manual override may be required.</p>
-            </div>
-            <button
-              className="btn btn-warn btn-hover-lift"
-              onClick={() => {
-                setStatus("");
-                window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-              }}
-            >
-              Review →
-            </button>
-          </section>
-        )}
-
-        {/* ---------- STATS ---------- */}
-        <section className="stat-grid fade-in-up">
-          <div className="stat-card">
-            <div className="stat-icon" style={{ background: "rgba(37,99,235,0.15)", color: "#2563eb" }}>
-              🧾
-            </div>
-            <div>
-              <p className="stat-label">Total Orders</p>
-              <strong className="stat-value">{orders.length}</strong>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-icon" style={{ background: "rgba(99,102,241,0.15)", color: "#6366f1" }}>
-              ⏳
-            </div>
-            <div>
-              <p className="stat-label">Active Deliveries</p>
-              <strong className="stat-value">{activeOrders.length}</strong>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-icon" style={{ background: "rgba(34,197,94,0.15)", color: "#22c55e" }}>
-              ✅
-            </div>
-            <div>
-              <p className="stat-label">Delivered</p>
-              <strong className="stat-value">{deliveredOrders.length}</strong>
-            </div>
-          </div>
-
-          <div className="stat-card" style={unassignedOrders.length > 0 ? { borderColor: "rgba(245,158,11,0.5)" } : {}}>
-            <div className="stat-icon" style={{ background: "rgba(245,158,11,0.15)", color: "#f59e0b" }}>
-              ⚠️
-            </div>
-            <div>
-              <p className="stat-label">Unassigned</p>
-              <strong className="stat-value" style={unassignedOrders.length > 0 ? { color: "#f59e0b" } : {}}>
-                {unassignedOrders.length}
-              </strong>
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- LIVE MONITORING ---------- */}
-        <section className="panel fade-in-up">
-          <div className="panel-head">
-            <h2>🛰️ Live Delivery Monitoring</h2>
-            <span className="panel-hint">
-              {activeOrders.length} active · {Object.keys(liveLocations).length} with GPS
+            <span>
+              <strong className="text-white">
+                {
+                  activeOrders.filter((order) => liveLocations[order._id])
+                    .length
+                }
+              </strong>{" "}
+              with GPS
             </span>
           </div>
+        </div>
 
-          {activeOrders.length === 0 ? (
-            <div className="empty-inline">
-              <span>😴</span> No active deliveries right now.
+        {activeOrders.length === 0 ? (
+          <div className="flex min-h-[340px] flex-col items-center justify-center px-5 text-center">
+            <div className="rounded-2xl border border-white/[0.06] bg-[#1E293B] p-5 text-slate-400">
+              <Truck size={30} />
             </div>
-          ) : (
-            <>
-              <div className="map-wrap">
-                <AdminLiveMap orders={activeOrders} liveLocations={liveLocations} />
+
+            <h3 className="mt-4 font-semibold text-white">
+              No active deliveries
+            </h3>
+
+            <p className="mt-2 max-w-sm text-sm text-slate-500">
+              When orders are placed, picked up, or in transit, they will appear
+              here for live monitoring.
+            </p>
+          </div>
+        ) : (
+          <div className="p-3 sm:p-5">
+            <div className="h-[360px] overflow-hidden rounded-xl border border-white/[0.06] bg-[#0B1120] sm:h-[460px]">
+              <AdminLiveMap
+                orders={activeOrders}
+                liveLocations={liveLocations}
+              />
+            </div>
+
+            <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.06] pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Active delivery overview
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Select an order to view its full details.
+                </p>
               </div>
 
-              <div className="live-grid">
-                {activeOrders.map((order) => {
-                  const location = liveLocations[order._id];
-                  const s = getStatus(order.status);
-                  const hasGps = !!location;
+              <button
+                type="button"
+                onClick={() => navigate("/admin/orders")}
+                className="flex items-center gap-2 text-sm font-semibold text-indigo-300 transition hover:text-indigo-200"
+              >
+                View all orders
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
-                  return (
-                    <div key={order._id} className="live-card">
-                      <div className="live-top">
-                        <strong>#{order.orderNumber}</strong>
-                        <span
-                          className="status-badge"
-                          style={{
-                            color: s.color,
-                            background: `${s.color}1a`,
-                            border: `1px solid ${s.color}55`,
-                          }}
-                        >
-                          {s.icon} {s.label}
-                        </span>
-                      </div>
-
-                      <div className="live-agent">
-                        <span className="mini-avatar">
-                          {order.deliveryAgent?.name?.[0]?.toUpperCase() || "?"}
-                        </span>
-                        <span className="live-agent-name">
-                          {order.deliveryAgent?.name || "No agent assigned"}
-                        </span>
-                      </div>
-
-                      <div className="live-gps">
-                        {hasGps ? (
-                          <>
-                            <span className="gps-dot live"></span>
-                            <span className="gps-text">
-                              {Number(location.latitude).toFixed(4)},{" "}
-                              {Number(location.longitude).toFixed(4)}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="gps-dot idle"></span>
-                            <span className="gps-text muted">Waiting for GPS…</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </section>
-
-        {/* ---------- ORDERS TABLE ---------- */}
-        <section className="panel fade-in-up">
-          <div className="panel-head">
-            <h2>📋 Order Management</h2>
-            <span className="panel-hint">{orders.length} total</span>
+      {/* Compact active deliveries */}
+      <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111827] shadow-panel">
+        <div className="flex flex-col gap-3 border-b border-white/[0.06] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h2 className="text-lg font-semibold text-white">
+              Active deliveries
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              A quick view of your current delivery activity.
+            </p>
           </div>
 
-          {orders.length === 0 ? (
-            <div className="empty-inline">
-              <span>📭</span> No orders found.
-            </div>
-          ) : (
-            <div className="orders-table">
-              {orders.map((order, idx) => {
-                const s = getStatus(order.status);
-                const isUnassigned = !order.deliveryAgent;
+          <button
+            type="button"
+            onClick={() => navigate("/admin/orders")}
+            className="flex items-center gap-2 text-sm font-semibold text-indigo-300 transition hover:text-indigo-200"
+          >
+            All orders
+            <ArrowRight size={15} />
+          </button>
+        </div>
 
-                return (
-                  <div
-                    key={order._id}
-                    className={`order-row ${isUnassigned ? "unassigned" : ""}`}
-                    style={{ animationDelay: `${idx * 0.03}s` }}
-                  >
-                    <div className="row-main">
-                      <div className="row-header">
-                        <div className="row-number">
-                          <span className="order-icon">📦</span>
-                          <strong>#{order.orderNumber}</strong>
-                          {isUnassigned && <span className="unassigned-tag">Unassigned</span>}
-                        </div>
-                        <span
-                          className="status-badge"
-                          style={{
-                            color: s.color,
-                            background: `${s.color}1a`,
-                            border: `1px solid ${s.color}55`,
-                          }}
-                        >
-                          {s.icon} {s.label}
-                        </span>
-                      </div>
+        {visibleActiveOrders.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <Clock3 className="mx-auto text-slate-500" size={26} />
+            <p className="mt-3 text-sm font-medium text-slate-300">
+              Nothing in progress
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Active deliveries will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-white/[0.05]">
+            {visibleActiveOrders.map((order) => {
+              const status = getStatus(order.status);
+              const location = liveLocations[order._id];
 
-                      <div className="row-meta">
-                        <div className="meta-item">
-                          <span className="meta-label">Customer</span>
-                          <span className="meta-value">{order.customer?.name || "Unknown"}</span>
-                        </div>
-                        <div className="meta-item">
-                          <span className="meta-label">Agent</span>
-                          <span className="meta-value" style={isUnassigned ? { color: "#f59e0b" } : {}}>
-                            {order.deliveryAgent?.name || "Not assigned"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="row-route">
-                        <span className="route-chip pickup">🏪 {order.pickupLocation.address}</span>
-                        <span className="route-arrow">→</span>
-                        <span className="route-chip drop">🏠 {order.dropLocation.address}</span>
-                      </div>
+              return (
+                <button
+                  key={order._id}
+                  type="button"
+                  onClick={() => navigate(`/admin/orders/${order._id}`)}
+                  className="group flex w-full flex-col gap-3 px-5 py-4 text-left transition hover:bg-white/[0.025] sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-400/10 bg-indigo-500/10 text-indigo-300">
+                      <Package size={18} />
                     </div>
 
-                    <button
-                      className="btn btn-ghost row-btn"
-                      onClick={() => navigate(`/admin/orders/${order._id}`)}
-                    >
-                      View →
-                    </button>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">
+                        #{order.orderNumber}
+                      </p>
+
+                      <p className="mt-1 truncate text-xs text-slate-500">
+                        {order.customer?.name || "Unknown customer"}
+                        {" · "}
+                        {order.deliveryAgent?.name || "No agent assigned"}
+                      </p>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+
+                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <span
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${status.color} ${status.background}`}
+                    >
+                      {status.label}
+                    </span>
+
+                    <span className="flex min-w-[105px] items-center gap-2 text-xs text-slate-400">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          location ? "bg-emerald-400" : "bg-slate-600"
+                        }`}
+                      />
+                      {location ? "GPS available" : "Waiting for GPS"}
+                    </span>
+
+                    <ArrowRight
+                      size={16}
+                      className="text-slate-600 transition group-hover:translate-x-1 group-hover:text-indigo-300"
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {activeOrders.length > 5 && (
+          <div className="border-t border-white/[0.06] px-5 py-4 text-center sm:px-6">
+            <button
+              type="button"
+              onClick={() => navigate("/admin/orders")}
+              className="text-sm font-semibold text-indigo-300 hover:text-indigo-200"
+            >
+              View {activeOrders.length - 5} more active orders
+            </button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Home from "./pages/Home";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import Unauthorized from "./pages/Unauthorized";
+import Notifications from "./pages/Notifications";
 
 import Dashboard from "./pages/customer/Dashboard";
 import CreateOrder from "./pages/customer/CreateOrder";
@@ -14,6 +15,7 @@ import AgentDashboard from "./pages/agent/Dashboard";
 import DeliveryDetails from "./pages/agent/DeliveryDetails";
 
 import AdminDashboard from "./pages/admin/Dashboard";
+import AdminOrders from "./pages/admin/Orders";
 import AdminOrderDetails from "./pages/admin/OrderDetails";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
@@ -33,6 +35,12 @@ function App() {
         {/* Protected dashboard pages */}
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
+            {/* Shared pages for all authenticated roles */}
+            <Route
+              path="/notifications"
+              element={<Notifications />}
+            />
+
             {/* Customer */}
             <Route element={<RoleRoute allowedRoles={["customer"]} />}>
               <Route path="/dashboard" element={<Dashboard />} />
@@ -57,6 +65,10 @@ function App() {
               <Route
                 path="/admin/dashboard"
                 element={<AdminDashboard />}
+              />
+              <Route
+                path="/admin/orders"
+                element={<AdminOrders />}
               />
               <Route
                 path="/admin/orders/:id"

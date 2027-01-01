@@ -93,7 +93,10 @@ const assignDeliveryAgent = async (
 
   return response.data;
 };
-
+const getLatestAgentLocation = async () => {
+  const response = await api.get("/orders/agent/latest-location");
+  return response.data;
+};
 const orderService = {
   getCustomerOrders,
   getCustomerOrderById,
@@ -109,6 +112,7 @@ const orderService = {
   getAdminOrders,
   getAdminOrderById,
   assignDeliveryAgent,
+  getLatestAgentLocation,
 };
 
 export default orderService;

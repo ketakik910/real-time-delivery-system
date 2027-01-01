@@ -1,160 +1,107 @@
-# Real-Time Delivery Tracking & Order Management System
 
-A full-stack web application designed to manage local delivery operations, allowing customers to create and track orders, administrators to assign delivery agents, and delivery agents to manage deliveries with real-time location updates.
+# 🚚 SwiftDrop – Delivery Management System
 
-## Features
+A real-time delivery management platform for handling orders, delivery assignments, and logistics operations.
 
-### Customer
-- User registration and login.
-- Create delivery orders with pickup and drop locations.
-- View previously created orders.
-- Track order status.
-- View delivery-agent location updates on a map.
-- View order status history.
+## ✨ Features
 
-### Administrator
-- Admin dashboard for monitoring delivery orders.
-- View and manage orders.
-- Assign delivery agents to orders.
-- Monitor delivery status and agent activity.
+### 👤 Customer
+- User registration and login
+- Create delivery orders
+- Track order status
+- View order history
+- Receive real-time notifications
 
-### Delivery Agent
-- Delivery-agent dashboard.
-- View assigned deliveries.
-- Update delivery status.
-- Share live location updates.
-- View delivery details.
+### 🛵 Delivery Agent
+- View assigned deliveries
+- Access pickup and drop-off details
+- Update delivery status
+- Share live delivery location
+- Receive assignment notifications
 
-### Real-Time Tracking
-- Real-time communication using Socket.IO.
-- Live delivery-agent location updates.
-- Location persistence in MongoDB.
-- Customer and administrator tracking updates.
+### 🛠️ Admin
+- Admin dashboard with delivery statistics
+- View and manage all orders
+- Assign delivery agents
+- Monitor live delivery locations
+- View order details and activity history
+- Receive real-time delivery updates
 
-## Technology Stack
+### 🔔 Notifications
+- New order notifications
+- Delivery assignment alerts
+- Order status updates
+- Mark notifications as read
+- Real-time notification updates
 
-**Frontend**
-- React.js
-- Vite
-- React Router
-- Leaflet
-- Socket.IO Client
-- CSS
+## 🧰 Tech Stack
 
-**Backend**
-- Node.js
-- Express.js
-- MongoDB Atlas
-- Mongoose
-- Socket.IO
-- JWT Authentication
-- bcrypt
-- Joi
+| Area | Technologies |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt |
+| Real-time | Socket.IO |
+| Maps | Leaflet, OpenStreetMap, CARTO |
 
-**Development and Testing**
-- Git and GitHub
-- Postman
-- Visual Studio Code
-
-## Project Structure
+## 📁 Project Structure
 
 ```text
-real-time-delivery-system/
-│
+SwiftDrop/
 ├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── sockets/
-│   │   ├── utils/
-│   │   └── validators/
-│   ├── .env
-│   └── package.json
+│   └── src/
+│       ├── config/
+│       ├── controllers/
+│       ├── middleware/
+│       ├── models/
+│       ├── routes/
+│       ├── services/
+│       ├── sockets/
+│       └── utils/
 │
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── context/
-│   │   └── services/
-│   ├── .env
-│   └── package.json
-│
-└── README.md
+└── frontend/
+    └── src/
+        ├── components/
+        ├── context/
+        ├── pages/
+        ├── services/
+        ├── App.jsx
+        └── main.jsx
 ```
 
-## Application Workflow
+## ⚙️ Installation
 
-1. A customer registers or logs in.
-2. The customer creates a delivery order by providing pickup and drop locations.
-3. The administrator views the order and assigns an active delivery agent.
-4. The delivery agent views the assigned delivery.
-5. The agent updates the delivery status as the delivery progresses.
-6. The agent's location is shared in real time.
-7. The customer can monitor the delivery and view status updates.
-
-## Order Statuses
-
-The application currently supports the following delivery statuses:
-
-- `placed`
-- `picked_up`
-- `in_transit`
-- `delivered`
-
-## Installation and Setup
-
-### Prerequisites
-
-Make sure you have installed:
-
-- Node.js
-- npm
-- MongoDB Atlas account or a MongoDB connection
-- Git
-
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/ketakik910/real-time-delivery-system.git
-cd real-time-delivery-system
+git clone <repository-url>
+cd SwiftDrop
 ```
 
-### 2. Install Backend Dependencies
+### 2. Backend setup
 
 ```bash
 cd backend
 npm install
 ```
 
-### 3. Configure Backend Environment Variables
-
-Create a `.env` file inside the `backend` directory:
+Create a `.env` file inside the `backend` folder:
 
 ```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secure_jwt_secret
+MONGO_URI=your_mongodb_uri
+JWT_SECRET=your_jwt_secret
 CLIENT_URL=http://localhost:5173
 ```
 
-Replace the MongoDB connection string and JWT secret with your own values.
-
-### 4. Start the Backend
+Start the backend:
 
 ```bash
 npm run dev
 ```
 
-The backend server runs at:
-
-`http://localhost:5000`
-
-### 5. Install Frontend Dependencies
+### 3. Frontend setup
 
 Open another terminal:
 
@@ -163,70 +110,60 @@ cd frontend
 npm install
 ```
 
-### 6. Configure Frontend Environment Variables
-
-Create a `.env` file inside the `frontend` directory:
+Create a `.env` file inside the `frontend` folder:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 VITE_SOCKET_URL=http://localhost:5000
-VITE_CARTO_KEY=
+VITE_CARTO_KEY=your_carto_api_key
 ```
 
-Add your Carto API key if required by your map configuration.
+**Environment variables:**
 
-### 7. Start the Frontend
+- `VITE_API_URL` – Backend API URL
+- `VITE_SOCKET_URL` – Socket.IO server URL
+- `VITE_CARTO_KEY` – CARTO map API key
+
+Start the frontend:
 
 ```bash
 npm run dev
 ```
 
-Open the local URL displayed by Vite in your browser.
+## 🔄 Order Workflow
 
-## Authentication and Security
+```text
+Order Placed
+     ↓
+Agent Assigned
+     ↓
+Picked Up
+     ↓
+In Transit
+     ↓
+Delivered
+```
 
-- JWT-based authentication.
-- Password hashing using bcrypt.
-- Role-based access control for customers, administrators, and delivery agents.
-- Protected frontend routes.
-- Backend authorization checks for order operations.
-- Request validation using Joi.
-- Environment variables for sensitive configuration.
+## 🔐 User Roles
 
-## Real-Time Communication
+| Role | Access |
+|---|---|
+| Customer | Create and track orders |
+| Delivery Agent | Manage assigned deliveries |
+| Admin | Manage orders and delivery agents |
 
-Socket.IO is used to provide real-time communication between the backend and connected clients.
+## 📡 Real-Time Functionality
 
-The real-time tracking workflow includes:
+- Live delivery location updates
+- Socket-based order monitoring
+- Instant notification delivery
+- Private user notification rooms
 
-1. Delivery agent shares location updates.
-2. Backend receives the location information.
-3. Location data is stored in MongoDB.
-4. Socket.IO broadcasts authorized updates to connected users.
-5. Customers and administrators receive delivery tracking updates.
+## 🚀 Future Enhancements
 
-Leaflet provides the interactive map interface for displaying delivery-agent locations.
+- Delivery analytics and reports
+- Advanced route optimization
+- Customer feedback and ratings
+- Estimated delivery time predictions
 
-## Future Enhancements
 
-The following features may be considered for future development:
-
-- Automatic delivery-agent assignment.
-- Route optimization.
-- Multiple-order route management.
-- Proof of delivery.
-- Failed-delivery management.
-- Advanced delivery analytics.
-- Customer notifications.
-
-## Project Purpose
-
-This project was developed as a Full Stack Web Development internship project to demonstrate practical implementation of:
-
-- Frontend development using React.js.
-- Backend API development using Node.js and Express.js.
-- MongoDB database integration.
-- JWT authentication and role-based authorization.
-- Real-time communication using Socket.IO.
-- Interactive maps and location tracking.
-- Delivery and order management workflows.
