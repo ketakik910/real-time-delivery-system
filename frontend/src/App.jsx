@@ -1,11 +1,12 @@
+
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Home from "./pages/Home";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
+import Unauthorized from "./pages/Unauthorized";
 
 import Dashboard from "./pages/customer/Dashboard";
-import Unauthorized from "./pages/Unauthorized";
 import CreateOrder from "./pages/customer/CreateOrder";
 import OrderDetails from "./pages/customer/OrderDetails";
 
@@ -17,43 +18,51 @@ import AdminOrderDetails from "./pages/admin/OrderDetails";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import RoleRoute from "./components/common/RoleRoute";
-
-import "./App.css";
+import DashboardLayout from "./components/layout/DashboardLayout";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public pages */}
         <Route path="/" element={<Home />} />
-
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
 
+        {/* Protected dashboard pages */}
         <Route element={<ProtectedRoute />}>
-          <Route element={<RoleRoute allowedRoles={["customer"]} />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/orders/create" element={<CreateOrder />} />
-            <Route path="/orders/:id" element={<OrderDetails />} />
-          </Route>
+          <Route element={<DashboardLayout />}>
+            {/* Customer */}
+            <Route element={<RoleRoute allowedRoles={["customer"]} />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/orders/create" element={<CreateOrder />} />
+              <Route path="/orders/:id" element={<OrderDetails />} />
+            </Route>
 
-          <Route element={<RoleRoute allowedRoles={["delivery_agent"]} />}>
-            <Route path="/agent/dashboard" element={<AgentDashboard />} />
-             <Route
+            {/* Delivery agent */}
+            <Route element={<RoleRoute allowedRoles={["delivery_agent"]} />}>
+              <Route
+                path="/agent/dashboard"
+                element={<AgentDashboard />}
+              />
+              <Route
                 path="/agent/orders/:id"
                 element={<DeliveryDetails />}
               />
-          </Route>
+            </Route>
 
-          <Route element={<RoleRoute allowedRoles={["admin"]} />}>
-            <Route
-              path="/admin/dashboard"
-              element={<AdminDashboard />}
-            />
-            <Route
-              path="/admin/orders/:id"
-              element={<AdminOrderDetails />}
-            />
+            {/* Admin */}
+            <Route element={<RoleRoute allowedRoles={["admin"]} />}>
+              <Route
+                path="/admin/dashboard"
+                element={<AdminDashboard />}
+              />
+              <Route
+                path="/admin/orders/:id"
+                element={<AdminOrderDetails />}
+              />
+            </Route>
           </Route>
         </Route>
       </Routes>
