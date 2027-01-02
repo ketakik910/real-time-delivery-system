@@ -3,6 +3,10 @@
 
 A real-time delivery management platform for handling orders, delivery assignments, and logistics operations.
 
+🌐 Live Demo
+
+Deployed Application: https://realtime-delivery-system.vercel.app/
+
 ## ✨ Features
 
 ### 👤 Customer
