@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -13,7 +12,6 @@ import {
   MapPin,
   AlertCircle,
   CheckCircle2,
-  ArrowUpRight
 } from "lucide-react";
 
 import { useAuth } from "../../context/useAuth";
@@ -66,9 +64,6 @@ function Login() {
         throw new Error("Unable to identify your account role.");
       }
 
-      setMessage("Login successful! Redirecting to your dashboard...");
-      setMessageType("success");
-
       navigate(destination, { replace: true });
     } catch (error) {
       console.error("Login error:", error);
@@ -87,8 +82,6 @@ function Login() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080D1A] px-4 py-10 font-['DM_Sans'] text-white">
-
-      {/* Background decoration */}
       <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-indigo-600/10 blur-[110px]" />
       <div className="pointer-events-none absolute -bottom-40 -right-32 h-96 w-96 rounded-full bg-blue-500/10 blur-[110px]" />
 
@@ -96,7 +89,6 @@ function Login() {
 
         {/* Left panel */}
         <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-[#172554] p-12 lg:flex">
-
           <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full border border-white/10" />
           <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full border border-white/10" />
 
@@ -170,7 +162,6 @@ function Login() {
 
         {/* Right panel */}
         <div className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-14">
-
           <div className="w-full max-w-md">
 
             {/* Mobile brand */}
@@ -232,14 +223,12 @@ function Login() {
 
               {/* Password */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label
-                    htmlFor="password"
-                    className="block text-sm font-medium text-slate-300"
-                  >
-                    Password
-                  </label>
-                </div>
+                <label
+                  htmlFor="password"
+                  className="mb-2 block text-sm font-medium text-slate-300"
+                >
+                  Password
+                </label>
 
                 <div className="group relative">
                   <LockKeyhole
@@ -275,7 +264,7 @@ function Login() {
                   </button>
                 </div>
               </div>
-           
+
               {/* Submit */}
               <button
                 type="submit"
@@ -298,7 +287,7 @@ function Login() {
                 )}
               </button>
             </form>
-       
+
             {/* Feedback */}
             {message && (
               <div
@@ -318,15 +307,20 @@ function Login() {
                 <span>{message}</span>
               </div>
             )}
-            <button
-  type="button"
-  onClick={() => navigate("/apply-agent")}
-  className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-7 py-4 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20"
->
-  <Truck size={17} />
-  Become a Delivery Agent
-  <ArrowUpRight size={16} />
-</button>
+
+            {/* Delivery agent application button */}
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => navigate("/apply-agent")}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-5 py-3.5 text-sm font-semibold text-violet-300 transition hover:border-violet-400/50 hover:bg-violet-500/20 focus:outline-none focus:ring-4 focus:ring-violet-500/10"
+              >
+                <Truck size={18} />
+                Become a Delivery Agent
+                <ArrowRight size={16} />
+              </button>
+            </div>
+
             {/* Register link */}
             <div className="mt-8 border-t border-white/[0.07] pt-7 text-center">
               <p className="text-sm text-slate-400">
