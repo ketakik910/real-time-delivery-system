@@ -59,8 +59,21 @@ const getMe = asyncHandler(async (req, res) => {
   });
 });
 
+
+const activateAgent = asyncHandler(async (req, res) => {
+  const user = await authService.activateAgent(req.body);
+
+  return sendSuccess({
+    res,
+    statusCode: 200,
+    message: "Delivery agent account activated successfully",
+    data: { user },
+  });
+});
+
 module.exports = {
   register,
   login,
   getMe,
+  activateAgent,
 };

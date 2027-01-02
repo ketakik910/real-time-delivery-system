@@ -17,10 +17,15 @@ import DeliveryDetails from "./pages/agent/DeliveryDetails";
 import AdminDashboard from "./pages/admin/Dashboard";
 import AdminOrders from "./pages/admin/Orders";
 import AdminOrderDetails from "./pages/admin/OrderDetails";
+import AdminAgents from "./pages/admin/Agents";
+import AgentDetails from "./pages/admin/AgentDetails";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import RoleRoute from "./components/common/RoleRoute";
 import DashboardLayout from "./components/layout/DashboardLayout";
+
+import ApplyAgent from "./pages/agent/ApplyAgent";
+import ActivateAgent from "./pages/agent/ActivateAgent";
 
 function App() {
   return (
@@ -31,6 +36,9 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
+        <Route path="/apply-agent" element={<ApplyAgent />} />
+        <Route path="/activate-agent" element={<ActivateAgent />} />
+
 
         {/* Protected dashboard pages */}
         <Route element={<ProtectedRoute />}>
@@ -74,6 +82,12 @@ function App() {
                 path="/admin/orders/:id"
                 element={<AdminOrderDetails />}
               />
+              <Route
+                path="/admin/agents"
+                element={<AdminAgents />}
+              />
+              <Route path="/admin/agents/:id" element={<AgentDetails />} />
+
             </Route>
           </Route>
         </Route>

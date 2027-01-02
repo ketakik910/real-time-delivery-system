@@ -38,10 +38,21 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    // Agent invitation fields
+    activationTokenHash: {
+      type: String,
+      select: false,
+      default: undefined,
+    },
+
+    activationExpires: {
+      type: Date,
+      select: false,
+      default: undefined,
+    },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 module.exports = mongoose.model("User", userSchema);

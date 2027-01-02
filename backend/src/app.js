@@ -9,6 +9,9 @@ const userRoutes = require("./routes/userRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const Location = require("./models/Location");
 const notificationRoutes = require("./routes/notificationRoutes");
+const agentApplicationRoutes = require(
+  "./routes/agentApplicationRoutes"
+);
 
 const app = express();
 
@@ -35,6 +38,10 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use(
+  "/api/agent-applications",
+  agentApplicationRoutes
+);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

@@ -9,6 +9,7 @@ import {
   X,
   PackageCheck,
   Boxes,
+  Users,
 } from "lucide-react";
 import { useAuth } from "../../context/useAuth";
 
@@ -23,6 +24,7 @@ const navigation = {
   admin: [
     { label: "Overview", path: "/admin/dashboard", icon: LayoutDashboard },
     { label: "Orders", path: "/admin/orders", icon: Boxes },
+    { label: "Agents", path: "/admin/agents", icon: Users },
   ],
 };
 

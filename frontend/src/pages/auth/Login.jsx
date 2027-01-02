@@ -13,6 +13,7 @@ import {
   MapPin,
   AlertCircle,
   CheckCircle2,
+  ArrowUpRight
 } from "lucide-react";
 
 import { useAuth } from "../../context/useAuth";
@@ -274,7 +275,7 @@ function Login() {
                   </button>
                 </div>
               </div>
-
+           
               {/* Submit */}
               <button
                 type="submit"
@@ -297,7 +298,7 @@ function Login() {
                 )}
               </button>
             </form>
-
+       
             {/* Feedback */}
             {message && (
               <div
@@ -317,7 +318,15 @@ function Login() {
                 <span>{message}</span>
               </div>
             )}
-
+            <button
+  type="button"
+  onClick={() => navigate("/apply-agent")}
+  className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-7 py-4 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20"
+>
+  <Truck size={17} />
+  Become a Delivery Agent
+  <ArrowUpRight size={16} />
+</button>
             {/* Register link */}
             <div className="mt-8 border-t border-white/[0.07] pt-7 text-center">
               <p className="text-sm text-slate-400">

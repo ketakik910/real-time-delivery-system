@@ -1,10 +1,9 @@
+
 const express = require("express");
 
-const {
-  register,
-  login,
-  getMe,
-} = require("../controllers/authController");
+const router = express.Router();
+
+const authController = require("../controllers/authController");
 
 const authenticate = require("../middleware/authMiddleware");
 const validate = require("../middleware/validateMiddleware");
@@ -14,24 +13,33 @@ const {
   loginSchema,
 } = require("../validators/authValidator");
 
-const router = express.Router();
+const {
+  activateAgentSchema,
+} = require("../validators/agentApplicationValidator");
 
 router.post(
   "/register",
   validate(registerSchema),
-  register
+  authController.register
 );
 
 router.post(
   "/login",
   validate(loginSchema),
-  login
+  authController.login
 );
 
 router.get(
   "/me",
   authenticate,
-  getMe
+  authController.getMe
+);
+
+// Agent activation
+router.post(
+  "/activate-agent",
+  validate(activateAgentSchema),
+  authController.activateAgent
 );
 
 module.exports = router;

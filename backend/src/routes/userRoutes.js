@@ -1,15 +1,26 @@
+
 const express = require("express");
 
 const {
   getUsers,
   getUserById,
   getDeliveryAgents,
+  getAgentDetails,
+  getAgentOrders,
   updateUserStatus,
   updateUser,
 } = require("../controllers/userController");
 
 const validate = require("../middleware/validateMiddleware");
-const { getUsersSchema,updateUserStatusSchema,updateUserSchema } = require("../validators/userValidator");
+
+const {
+  getUsersSchema,
+  getDeliveryAgentsSchema,
+  getAgentOrdersSchema,
+  updateUserStatusSchema,
+  updateUserSchema,
+} = require("../validators/userValidator");
+
 const authenticate = require("../middleware/authMiddleware");
 const authorize = require("../middleware/roleMiddleware");
 
@@ -17,9 +28,9 @@ const router = express.Router();
 
 router.get(
   "/",
-  validate(getUsersSchema, "query"),
   authenticate,
   authorize("admin"),
+  validate(getUsersSchema, "query"),
   getUsers
 );
 
@@ -27,7 +38,23 @@ router.get(
   "/agents",
   authenticate,
   authorize("admin"),
+  validate(getDeliveryAgentsSchema, "query"),
   getDeliveryAgents
+);
+
+router.get(
+  "/agents/:id/orders",
+  authenticate,
+  authorize("admin"),
+  validate(getAgentOrdersSchema, "query"),
+  getAgentOrders
+);
+
+router.get(
+  "/agents/:id",
+  authenticate,
+  authorize("admin"),
+  getAgentDetails
 );
 
 router.patch(

@@ -1,10 +1,18 @@
+
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+
 const User = require("../models/User");
 const AppError = require("../utils/appError");
 const generateToken = require("../utils/generateToken");
 
+// Customer registration
 const registerUser = async ({ name, email, password, phone }) => {
-  const existingUser = await User.findOne({ email });
+  const normalizedEmail = email.toLowerCase().trim();
+
+  const existingUser = await User.findOne({
+    email: normalizedEmail,
+  });
 
   if (existingUser) {
     throw new AppError(
@@ -18,18 +26,20 @@ const registerUser = async ({ name, email, password, phone }) => {
 
   const user = await User.create({
     name,
-    email,
+    email: normalizedEmail,
     password: hashedPassword,
     phone,
     role: "customer",
-    // role: "admin", // Set role to "admin" for the first registered user
   });
 
   return user;
 };
 
+// Login
 const loginUser = async ({ email, password }) => {
-  const user = await User.findOne({ email }).select("+password");
+  const user = await User.findOne({
+    email: email.toLowerCase().trim(),
+  }).select("+password");
 
   if (!user) {
     throw new AppError(
@@ -47,7 +57,10 @@ const loginUser = async ({ email, password }) => {
     );
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.password);
+  const isPasswordValid = await bcrypt.compare(
+    password,
+    user.password
+  );
 
   if (!isPasswordValid) {
     throw new AppError(
@@ -59,12 +72,10 @@ const loginUser = async ({ email, password }) => {
 
   const token = generateToken(user);
 
-  return {
-    user,
-    token,
-  };
+  return { user, token };
 };
 
+// Get current user
 const getCurrentUser = async (userId) => {
   const user = await User.findById(userId);
 
@@ -87,8 +98,48 @@ const getCurrentUser = async (userId) => {
   return user;
 };
 
+// Activate delivery-agent account
+const activateAgent = async ({ token, password }) => {
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(token)
+    .digest("hex");
+
+  const user = await User.findOne({
+    activationTokenHash: tokenHash,
+    activationExpires: { $gt: new Date() },
+    role: "delivery_agent",
+    isActive: false,
+  }).select("+activationTokenHash +activationExpires");
+
+  if (!user) {
+    throw new AppError(
+      "Activation link is invalid or expired",
+      400,
+      "INVALID_ACTIVATION_TOKEN"
+    );
+  }
+
+  user.password = await bcrypt.hash(password, 12);
+  user.isActive = true;
+
+  user.activationTokenHash = undefined;
+  user.activationExpires = undefined;
+
+  await user.save();
+
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    isActive: user.isActive,
+  };
+};
+
 module.exports = {
   registerUser,
   loginUser,
   getCurrentUser,
+  activateAgent,
 };
