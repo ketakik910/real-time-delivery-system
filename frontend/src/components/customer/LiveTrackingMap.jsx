@@ -1,5 +1,5 @@
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -12,7 +12,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./LiveTrackingMap.css";
 
-// Use the same basemap configuration as AdminLiveMap.
+// Basemap configuration
 const CARTO_KEY = import.meta.env.VITE_CARTO_KEY || "";
 
 const TILE_URL = CARTO_KEY
@@ -20,10 +20,10 @@ const TILE_URL = CARTO_KEY
   : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 const TILE_ATTRIBUTION = CARTO_KEY
-  ? '&copy; OpenStreetMap contributors &copy; CARTO'
+  ? "&copy; OpenStreetMap contributors &copy; CARTO"
   : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// Custom SwiftDrop markers.
+// Custom SwiftDrop markers
 const createMarkerIcon = (type) => {
   const icons = {
     pickup: `
@@ -57,7 +57,7 @@ const pickupIcon = createMarkerIcon("pickup");
 const dropIcon = createMarkerIcon("drop");
 const agentIcon = createMarkerIcon("agent");
 
-// Validate coordinates.
+// Validate coordinates
 const getCoordinates = (location) => {
   if (!location) return null;
 
@@ -78,14 +78,9 @@ const getCoordinates = (location) => {
   return [latitude, longitude];
 };
 
-// Fit map to relevant markers without animated zooming.
-
+// Fit map to relevant markers
 function MapController({ positions }) {
   const map = useMap();
-
-  const positionsKey = positions
-    .map(([lat, lng]) => `${lat},${lng}`)
-    .join("|");
 
   useEffect(() => {
     if (!positions.length) return;
@@ -110,20 +105,44 @@ function MapController({ positions }) {
     });
 
     return () => cancelAnimationFrame(timer);
-  }, [map, positionsKey]);
+  }, [map, positions]);
 
   return null;
 }
-
 
 function LiveTrackingMap({
   pickupLocation,
   dropLocation,
   agentLocation,
 }) {
-  const pickupCoordinates = getCoordinates(pickupLocation);
-  const dropCoordinates = getCoordinates(dropLocation);
-  const agentCoordinates = getCoordinates(agentLocation);
+  // Memoize coordinates so their references remain stable
+  // unless the corresponding location changes.
+  const pickupCoordinates = useMemo(
+    () => getCoordinates(pickupLocation),
+    [pickupLocation]
+  );
+
+  const dropCoordinates = useMemo(
+    () => getCoordinates(dropLocation),
+    [dropLocation]
+  );
+
+  const agentCoordinates = useMemo(
+    () => getCoordinates(agentLocation),
+    [agentLocation]
+  );
+
+  const positions = useMemo(() => {
+    if (!pickupCoordinates || !dropCoordinates) {
+      return [];
+    }
+
+    return [
+      pickupCoordinates,
+      dropCoordinates,
+      ...(agentCoordinates ? [agentCoordinates] : []),
+    ];
+  }, [pickupCoordinates, dropCoordinates, agentCoordinates]);
 
   if (!pickupCoordinates || !dropCoordinates) {
     return (
@@ -133,12 +152,6 @@ function LiveTrackingMap({
       </div>
     );
   }
-
-  const positions = [
-    pickupCoordinates,
-    dropCoordinates,
-    ...(agentCoordinates ? [agentCoordinates] : []),
-  ];
 
   return (
     <div className="sd-map-wrapper">
@@ -152,7 +165,6 @@ function LiveTrackingMap({
         markerZoomAnimation={false}
         className="sd-leaflet-map"
       >
-        {/* Same Voyager basemap configuration as admin */}
         <TileLayer
           attribution={TILE_ATTRIBUTION}
           url={TILE_URL}

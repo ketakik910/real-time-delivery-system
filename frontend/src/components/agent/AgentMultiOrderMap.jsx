@@ -132,6 +132,7 @@ export default function AgentMultiOrderMap({
     return items;
   }, [activeOrders]);
 
+  // Fixed dependency: agentCoordinates is used inside this memo.
   const allPoints = useMemo(() => {
     const points = mapItems.map((item) => item.coordinates);
 
@@ -140,7 +141,7 @@ export default function AgentMultiOrderMap({
     }
 
     return points;
-  }, [mapItems, agentLocation]);
+  }, [mapItems, agentCoordinates]);
 
   const defaultCenter = agentCoordinates || [18.5204, 73.8567];
 
@@ -175,7 +176,9 @@ export default function AgentMultiOrderMap({
         )}
 
         {mapItems.map((item) => {
-          const selected = String(selectedOrderId) === String(item.order._id);
+          const selected =
+            String(selectedOrderId) === String(item.order._id);
+
           const isPickup = item.type === "pickup";
 
           return (
@@ -190,20 +193,27 @@ export default function AgentMultiOrderMap({
               <Popup>
                 <div className="min-w-[170px] text-sm">
                   <strong>
-                    {isPickup ? "Pickup location" : "Delivery destination"}
+                    {isPickup
+                      ? "Pickup location"
+                      : "Delivery destination"}
                   </strong>
+
                   <p className="mt-1">
                     {item.order.orderNumber || "Delivery"}
                   </p>
+
                   <p className="mt-1 text-gray-600">
                     {isPickup
                       ? item.order.pickupLocation?.address
                       : item.order.dropLocation?.address}
                   </p>
+
                   <button
                     type="button"
                     className="mt-2 font-semibold text-indigo-600"
-                    onClick={() => onSelectOrder?.(item.order._id)}
+                    onClick={() =>
+                      onSelectOrder?.(item.order._id)
+                    }
                   >
                     {selected ? "Selected delivery" : "View delivery"}
                   </button>
@@ -214,15 +224,18 @@ export default function AgentMultiOrderMap({
         })}
       </MapContainer>
 
+      {/* Map legend */}
       <div className="absolute bottom-4 left-4 z-[500] flex flex-wrap gap-3 rounded-xl border border-white/10 bg-[#0B1120]/90 px-3 py-2 text-xs text-slate-200 shadow-xl backdrop-blur">
         <span className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           Pickup
         </span>
+
         <span className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-indigo-400" />
           Destination
         </span>
+
         <span className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
           Agent

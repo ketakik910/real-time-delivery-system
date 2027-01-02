@@ -228,7 +228,7 @@ function AgentLocationTracker({ orderId, enabled }) {
         }
       };
     }
-  }, [enabled, orderId]); //isReady is derived state, so we don't include it in the dependency array.
+  }, [isReady, orderId]); //isReady is derived state, so we don't include it in the dependency array.
 
   if (!enabled) {
     return null;
