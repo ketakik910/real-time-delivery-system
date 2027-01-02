@@ -1,78 +1,28 @@
+# 🚚 SwiftDrop – Real-Time Delivery Management System
 
-# 🚚 SwiftDrop – Delivery Management System
-
-A real-time delivery management platform for handling orders, delivery assignments, and logistics operations.
-
-<!-- 🌐 Live Demo
-
-Deployed Application: https://realtime-delivery-system.vercel.app/ -->
+SwiftDrop is a full-stack delivery management platform built with React, Node.js, Express.js and MongoDB. It supports customer orders, delivery-agent operations, and admin management through role-based access.
 
 ## ✨ Features
 
-### 👤 Customer
-- User registration and login
-- Create delivery orders
-- Track order status
-- View order history
-- Receive real-time notifications
-
-### 🛵 Delivery Agent
-- View assigned deliveries
-- Access pickup and drop-off details
-- Update delivery status
-- Share live delivery location
-- Receive assignment notifications
-
-### 🛠️ Admin
-- Admin dashboard with delivery statistics
-- View and manage all orders
-- Assign delivery agents
-- Monitor live delivery locations
-- View order details and activity history
-- Receive real-time delivery updates
-
-### 🔔 Notifications
-- New order notifications
-- Delivery assignment alerts
-- Order status updates
-- Mark notifications as read
-- Real-time notification updates
+- **Customer:** Register, log in, create orders and view order status.
+- **Delivery Agent:** View assigned deliveries and pickup/drop-off details.
+- **Admin:** Manage users, orders and delivery agents.
+- **Agent Applications:** Accept applications, approve or reject applicants, and resend invitation emails.
+- **Agent Management:** Activate or deactivate accounts and view agent statistics and order history.
+- **Authentication:** JWT authentication, bcrypt password hashing, protected routes and Joi validation.
+- **Email:** SMTP-based emails for agent invitations.
 
 ## 🧰 Tech Stack
 
-| Area | Technologies |
-|---|---|
-| Frontend | React, Vite, Tailwind CSS |
-| Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
-| Authentication | JWT, bcrypt |
-| Real-time | Socket.IO |
-| Maps | Leaflet, OpenStreetMap, CARTO |
-
-## 📁 Project Structure
-
-```text
-SwiftDrop/
-├── backend/
-│   └── src/
-│       ├── config/
-│       ├── controllers/
-│       ├── middleware/
-│       ├── models/
-│       ├── routes/
-│       ├── services/
-│       ├── sockets/
-│       └── utils/
-│
-└── frontend/
-    └── src/
-        ├── components/
-        ├── context/
-        ├── pages/
-        ├── services/
-        ├── App.jsx
-        └── main.jsx
-```
+- **Frontend:** React, Vite, Tailwind CSS, React Router
+- **Backend:** Node.js, Express.js
+- **Database:** MongoDB, Mongoose
+- **Authentication:** JWT, bcryptjs
+- **Validation:** Joi
+- **Real-time:** Socket.IO
+- **Maps:** Leaflet, OpenStreetMap, CARTO
+- **Icons:** Lucide React
+- **Email:** Nodemailer with SMTP
 
 ## ⚙️ Installation
 
@@ -80,10 +30,10 @@ SwiftDrop/
 
 ```bash
 git clone https://github.com/ketakik910/real-time-delivery-system.git
-cd SwiftDrop
+cd real-time-delivery-system
 ```
 
-### 2. Backend setup
+### 2. Backend Setup
 
 ```bash
 cd backend
@@ -97,6 +47,13 @@ PORT=5000
 MONGO_URI=your_mongodb_uri
 JWT_SECRET=your_jwt_secret
 CLIENT_URL=http://localhost:5173
+
+# SMTP Configuration
+SMTP_HOST=your_smtp_host
+SMTP_PORT=587
+SMTP_USER=your_smtp_username
+SMTP_PASS=your_smtp_password
+SMTP_FROM=your_sender_email
 ```
 
 Start the backend:
@@ -105,9 +62,7 @@ Start the backend:
 npm run dev
 ```
 
-### 3. Frontend setup
-
-Open another terminal:
+### 3. Frontend Setup
 
 ```bash
 cd frontend
@@ -122,12 +77,6 @@ VITE_SOCKET_URL=http://localhost:5000
 VITE_CARTO_KEY=your_carto_api_key
 ```
 
-**Environment variables:**
-
-- `VITE_API_URL` – Backend API URL
-- `VITE_SOCKET_URL` – Socket.IO server URL
-- `VITE_CARTO_KEY` – CARTO map API key
-
 Start the frontend:
 
 ```bash
@@ -139,7 +88,7 @@ npm run dev
 ```text
 Order Placed
      ↓
-Agent Assigned
+Agent Assignment
      ↓
 Picked Up
      ↓
@@ -148,26 +97,26 @@ In Transit
 Delivered
 ```
 
-## 🔐 User Roles
+## 👥 User Roles
 
 | Role | Access |
 |---|---|
-| Customer | Create and track orders |
-| Delivery Agent | Manage assigned deliveries |
-| Admin | Manage orders and delivery agents |
+| Customer | Create orders and view order information |
+| Delivery Agent | View assigned deliveries and manage delivery operations |
+| Admin | Manage users, orders, agents and applications |
 
-## 📡 Real-Time Functionality
+## 📡 API Routes
 
-- Live delivery location updates
-- Socket-based order monitoring
-- Instant notification delivery
-- Private user notification rooms
+- `/api/auth` – Registration, login and authentication
+- `/api/users` – User and delivery-agent management
+- `/api/agent-applications` – Agent applications and invitations
+- `/api/notifications` – notifications
 
 ## 🚀 Future Enhancements
 
-- Delivery analytics and reports
-- Advanced route optimization
+- Delivery route optimization
 - Customer feedback and ratings
 - Estimated delivery time predictions
+- Enhanced tracking and notifications
 
-
+---
